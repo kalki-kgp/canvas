@@ -623,7 +623,7 @@ private struct ChatThreadView: View {
     @ObservedObject var ws: Workspace
     @ObservedObject var chat: ClaudeChat
     let delete: (() -> Void)?
-    @FocusState private var focused: Bool
+    @State private var focused = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -649,7 +649,11 @@ private struct ChatThreadView: View {
             }
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
+                    // not lazy: a chat is tens of rows, and a LazyVStack's
+                    // height estimates (tiny tool rows next to a long pasted
+                    // message) fight the bottom scroll anchor, realizing and
+                    // dropping rows on every pass and pinning the CPU
+                    VStack(alignment: .leading, spacing: 10) {
                         if chat.turns.isEmpty {
                             EmptyChat().padding(.top, 40)
                         }
@@ -709,12 +713,15 @@ private struct ChatThreadView: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TextField("Ask Claude to draw…", text: $chat.draft, axis: .vertical)
-                .textFieldStyle(.plain)
-                .font(.system(size: 13))
-                .lineLimit(1...8)
-                .focused($focused)
-                .onSubmit { chat.send() }
+            ComposerField(text: $chat.draft, isFocused: $focused, onSubmit: { chat.send() })
+                .overlay(alignment: .topLeading) {
+                    if chat.draft.isEmpty {
+                        Text("Ask Claude to draw…")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Color(nsColor: .placeholderTextColor))
+                            .allowsHitTesting(false)
+                    }
+                }
                 .padding(.horizontal, 14)
                 .padding(.top, 11)
                 .padding(.bottom, 6)
