@@ -5,6 +5,7 @@ import WebKit
 /// view stays mounted underneath the library so the page keeps running.
 struct RootView: View {
     @ObservedObject var ws: Workspace
+    @ObservedObject var updater: Updater
     let webView: WKWebView
 
     var body: some View {
@@ -14,7 +15,7 @@ struct RootView: View {
                 .opacity(editing ? 1 : 0)
                 .allowsHitTesting(editing)
             if !editing {
-                LibraryView(ws: ws)
+                LibraryView(ws: ws, updater: updater)
                     .contentShape(.rect)
                     .transition(.opacity)
             }

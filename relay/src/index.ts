@@ -10,10 +10,12 @@
 // and fans live messages out over hibernating WebSockets.
 
 import { DurableObject } from "cloudflare:workers";
+import { latestJson } from "./updates";
 
 export interface Env {
   ROOMS: DurableObjectNamespace<Room>;
   ASSETS?: Fetcher;
+  STATS?: D1Database;
 }
 
 type Mode = "view" | "edit" | "owner";
@@ -66,7 +68,7 @@ const bearer = (request: Request) =>
   request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/relay/")) {
       return env.ASSETS
@@ -75,6 +77,11 @@ export default {
     }
     if (request.method === "OPTIONS") {
       return cors();
+    }
+
+    // the Mac app's daily update check
+    if (url.pathname === "/relay/latest.json") {
+      return latestJson(request, url, env.STATS, ctx);
     }
 
     // POST /relay/rooms → a new room and the secret that owns it

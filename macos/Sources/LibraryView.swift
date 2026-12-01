@@ -4,10 +4,11 @@ import UniformTypeIdentifiers
 /// The scenes library: collections on the left, scene cards on the right.
 struct LibraryView: View {
     @ObservedObject var ws: Workspace
+    @ObservedObject var updater: Updater
 
     var body: some View {
         HStack(spacing: 0) {
-            LibrarySidebar(ws: ws)
+            LibrarySidebar(ws: ws, updater: updater)
             LibraryGrid(ws: ws)
                 .background {
                     RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.black.opacity(0.22))
@@ -22,6 +23,7 @@ struct LibraryView: View {
 
 private struct LibrarySidebar: View {
     @ObservedObject var ws: Workspace
+    @ObservedObject var updater: Updater
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -62,7 +64,12 @@ private struct LibrarySidebar: View {
                     ws.setTheme(nextTheme)
                 }
                 Spacer()
+                if let release = updater.available {
+                    UpdateButton(updater: updater, title: "Update to \(release.version)")
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                }
             }
+            .animation(Chrome.panelSlide, value: updater.available)
             .padding(.bottom, 10)
         }
         .padding(.horizontal, 10)

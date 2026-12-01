@@ -10,6 +10,10 @@
   // the Free plan only offers SQLite-backed Durable Objects
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   "observability": { "enabled": true },
+  // anonymous daily counts of the Mac app's update checks; read with `canvas-stats`
+  "d1_databases": [
+    { "binding": "STATS", "database_name": "canvas-stats", "database_id": "a9749128-cac4-4bff-a377-fca1fcd23239", "migrations_dir": "migrations" }
+  ],
   // the website: canvas-app's build; /relay/* goes to the Worker first,
   // every other path that isn't a file gets index.html (the app routes it)
   "assets": {

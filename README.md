@@ -26,6 +26,10 @@ xattr -dr com.apple.quarantine /Applications/Canvas.app
 
 Needs macOS 26 on Apple silicon. The Claude features need [Claude Code](https://claude.com/claude-code) installed and signed in.
 
+## Updates
+
+From 0.4.0, Canvas checks canvas.paperknife.app once a day for a newer release. When there is one, **Update to x.y.z** shows at the bottom of the scenes sidebar and in the Canvas menu: one click downloads it, saves your scenes, swaps the app and reopens it. The check sends the app version, macOS version, CPU type and the day Canvas was installed, which the server adds to daily totals. Nothing about your scenes, and no ID. Turn it off with **Canvas → Check for Updates Automatically**.
+
 ## Sharing
 
 1. Open a scene and click **Share → Start Sharing**. The first link can edit; add a **View Only** link from the same popover.

@@ -8,7 +8,8 @@ let PORT: UInt16 = {
 }()
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
+    private let updater = Updater()
     private var server: HTTPServer?
     private var routes: Routes?
     private var web: WebBridge?
@@ -60,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         let appURL = URL(string: "http://127.0.0.1:\(PORT)/")!
         let dataDir = supportDir.appendingPathComponent("data")
+        let freshInstall = !FileManager.default.fileExists(atPath: dataDir.path)
         let store = Store(root: dataDir)
         let claude = ClaudeRunner(
             workDir: supportDir.appendingPathComponent("claude"),
@@ -94,6 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             pendingOpen = []
         }
         NSApp.activate(ignoringOtherApps: true)
+        updater.start(freshInstall: freshInstall)
     }
 
     private func showWindow(workspace: Workspace, web: WebBridge) {
@@ -109,7 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.minSize = NSSize(width: 760, height: 480)
         window.delegate = self
 
-        let root = RootView(ws: workspace, webView: web.webView)
+        let root = RootView(ws: workspace, updater: updater, webView: web.webView)
         let frame = NSRect(origin: .zero, size: window.frame.size)
         let hosting = WindowHostingView(rootView: AnyView(root))
         hosting.frame = frame
@@ -224,6 +227,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    // MARK: updates
+
+    /// Installs the update already found, or checks now and says what it found.
+    @objc func checkForUpdates(_ sender: Any?) {
+        if updater.available != nil {
+            updater.install()
+            return
+        }
+        Task {
+            let answered = await updater.check(manual: true)
+            let alert = NSAlert()
+            if let release = updater.available {
+                alert.messageText = "Canvas \(release.version) is out"
+                alert.informativeText = "You have \(updater.current). Canvas downloads the new version, saves your scenes and reopens."
+                alert.addButton(withTitle: "Update")
+                alert.addButton(withTitle: "Later")
+            } else if answered {
+                alert.messageText = "Canvas is up to date"
+                alert.informativeText = "You have the latest version, \(updater.current)."
+            } else {
+                alert.messageText = "Couldn't check for updates"
+                alert.informativeText = "canvas.paperknife.app didn't answer. Check your connection and try again."
+            }
+            let handle = { [updater] (response: NSApplication.ModalResponse) in
+                if response == .alertFirstButtonReturn, updater.available != nil { updater.install() }
+            }
+            if let window, window.isVisible {
+                alert.beginSheetModal(for: window, completionHandler: handle)
+            } else {
+                handle(alert.runModal())
+            }
+        }
+    }
+
+    @objc func toggleAutomaticUpdates(_ sender: Any?) {
+        updater.checksAutomatically.toggle()
+        if updater.checksAutomatically { updater.checkIfDue() }
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        switch item.action {
+        case #selector(checkForUpdates(_:)):
+            item.title = updater.available.map { "Update to Canvas \($0.version)…" } ?? "Check for Updates…"
+            return !updater.isBusy && updater.phase != .checking
+        case #selector(toggleAutomaticUpdates(_:)):
+            item.state = updater.checksAutomatically ? .on : .off
+            return true
+        default:
+            return true
+        }
+    }
+
     @objc func openDataFolder(_ sender: Any?) {
         NSWorkspace.shared.open(supportDir.appendingPathComponent("data"))
     }
@@ -251,6 +306,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         submenu("Canvas", [
             item("About Canvas", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+            item("Check for Updates…", #selector(checkForUpdates(_:)), target: self),
+            item("Check for Updates Automatically", #selector(toggleAutomaticUpdates(_:)), target: self),
             .separator(),
             item("Connect Claude Code…", #selector(connectClaudeCode(_:)), target: self),
             item("Show Data Folder", #selector(openDataFolder(_:)), target: self),
