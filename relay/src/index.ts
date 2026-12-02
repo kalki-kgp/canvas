@@ -10,7 +10,7 @@
 // and fans live messages out over hibernating WebSockets.
 
 import { DurableObject } from "cloudflare:workers";
-import { latestJson } from "./updates";
+import { download, latestJson } from "./updates";
 
 export interface Env {
   ROOMS: DurableObjectNamespace<Room>;
@@ -82,6 +82,11 @@ export default {
     // the Mac app's daily update check
     if (url.pathname === "/relay/latest.json") {
       return latestJson(request, url, env.STATS, ctx);
+    }
+
+    // the website's "Get the Mac app" button
+    if (url.pathname === "/relay/download") {
+      return download(request, env.STATS, ctx);
     }
 
     // POST /relay/rooms → a new room and the secret that owns it

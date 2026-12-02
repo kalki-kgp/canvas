@@ -109,3 +109,29 @@ export async function latestJson(
   }
   return Response.json(info, { headers: { "Cache-Control": "public, max-age=600" } });
 }
+
+// /relay/download: the website's "Get the Mac app". Counts the click (kind
+// "download", country only) and sends the browser straight to the newest DMG,
+// like stash.paperknife.app/download. Falls back to the releases page.
+export async function download(
+  request: Request,
+  stats: D1Database | undefined,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  if (stats) {
+    const country = String((request as { cf?: { country?: string } }).cf?.country ?? "");
+    ctx.waitUntil(
+      stats
+        .prepare(
+          `INSERT INTO hits (day, kind, country, n) VALUES (?, 'download', ?, 1)
+           ON CONFLICT (day, kind, version, os, arch, since, country) DO UPDATE SET n = n + 1`,
+        )
+        .bind(day(), clip(country, 4))
+        .run()
+        .then(() => undefined)
+        .catch(() => undefined),
+    );
+  }
+  const info = await latest(ctx).catch(() => null);
+  return Response.redirect(info?.url ?? `https://github.com/${REPO}/releases/latest`, 302);
+}
