@@ -12,7 +12,8 @@ import { createScene, deleteScene, useIndex } from "../data/store";
 import type { ShareRole } from "../collab/shares";
 import type { SceneMeta } from "../data/store";
 
-const RELEASES = "https://github.com/kalki-kgp/canvas/releases/latest";
+// counts the click, then redirects to the newest DMG (relay/src/updates.ts)
+const DOWNLOAD = "/relay/download";
 
 const ago = (time: number) => {
   const s = Math.round((Date.now() - time) / 1000);
@@ -117,7 +118,7 @@ export const WebHome = () => {
           <img src="/icon.png" alt="" width={28} height={28} />
           Canvas
         </a>
-        <a className="web-link" href={RELEASES} target="_blank" rel="noopener">
+        <a className="web-link" href={DOWNLOAD}>
           Get the Mac app
         </a>
       </header>
