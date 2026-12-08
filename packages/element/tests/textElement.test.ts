@@ -9,6 +9,7 @@ import {
   getBoundTextMaxWidth,
   getBoundTextMaxHeight,
   computeBoundTextPosition,
+  getLabelPadding,
 } from "../src/textElement";
 import { detectLineHeight, getLineHeightInPx } from "../src/textMeasurements";
 
@@ -168,6 +169,43 @@ describe("Test measureText", () => {
         boundTextElement.height,
       );
     });
+  });
+});
+
+describe("label padding", () => {
+  const params = { width: 178, height: 194 };
+  const padded = (type: "rectangle" | "ellipse" | "diamond") => ({
+    ...API.createElement({ type, ...params }),
+    customData: { labelPadding: 20 },
+  });
+
+  it("defaults to 5, and arrows always use the default", () => {
+    expect(getLabelPadding(API.createElement({ type: "rectangle" }))).toBe(5);
+    expect(
+      getLabelPadding({ type: "arrow", customData: { labelPadding: 20 } }),
+    ).toBe(5);
+    expect(
+      getLabelPadding({ type: "rectangle", customData: { labelPadding: -3 } }),
+    ).toBe(5);
+    expect(
+      getLabelPadding({ type: "rectangle", customData: { labelPadding: 0 } }),
+    ).toBe(0);
+  });
+
+  it("narrows the space the label wraps in", () => {
+    expect(getBoundTextMaxWidth(padded("rectangle"), null)).toBe(138);
+    expect(getBoundTextMaxWidth(padded("ellipse"), null)).toBe(86);
+    expect(getBoundTextMaxWidth(padded("diamond"), null)).toBe(49);
+  });
+
+  it("moves the label in from the border", () => {
+    expect(getContainerCoords(padded("rectangle"))).toEqual({ x: 20, y: 20 });
+  });
+
+  it("grows the shape around the label by the padding", () => {
+    expect(computeContainerDimensionForBoundText(100, "rectangle", 20)).toBe(
+      140,
+    );
   });
 });
 

@@ -38,6 +38,7 @@ import {
   getBoundTextMaxHeight,
   getBoundTextMaxWidth,
   computeContainerDimensionForBoundText,
+  getLabelPadding,
   computeBoundTextPosition,
   getBoundTextElement,
 } from "@excalidraw/element";
@@ -470,6 +471,7 @@ export const textWysiwyg = ({
             const targetContainerHeight = computeContainerDimensionForBoundText(
               height,
               container.type,
+              getLabelPadding(container),
             );
 
             app.scene.mutateElement(container, {
@@ -489,6 +491,7 @@ export const textWysiwyg = ({
             const targetContainerHeight = computeContainerDimensionForBoundText(
               height,
               container.type,
+              getLabelPadding(container),
             );
             app.scene.mutateElement(container, {
               height: targetContainerHeight,

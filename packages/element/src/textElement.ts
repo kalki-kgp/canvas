@@ -130,6 +130,7 @@ export const redrawTextBoundingBox = (
       const nextHeight = computeContainerDimensionForBoundText(
         metrics.height,
         container.type,
+        getLabelPadding(container),
       );
       scene.mutateElement(container, { height: nextHeight });
       updateOriginalContainerCache(container.id, nextHeight);
@@ -139,6 +140,7 @@ export const redrawTextBoundingBox = (
       const nextWidth = computeContainerDimensionForBoundText(
         metrics.width,
         container.type,
+        getLabelPadding(container),
       );
       scene.mutateElement(container, { width: nextWidth });
     }
@@ -224,6 +226,7 @@ export const handleBindTextResize = (
       containerHeight = computeContainerDimensionForBoundText(
         nextHeight,
         container.type,
+        getLabelPadding(container),
       );
 
       // Crossing the opposite edge swaps the anchor for text-driven growth.
@@ -411,7 +414,7 @@ export const getContainerCenter = (
 export const getContainerCoords = (container: ExcalidrawElement) => {
   const padding = isStickyNoteElement(container)
     ? STICKY_NOTE_PADDING
-    : BOUND_TEXT_PADDING;
+    : getLabelPadding(container);
   let offsetX = padding;
   let offsetY = padding;
 
@@ -533,12 +536,30 @@ export const isValidTextContainer = (element: {
 }): element is ExcalidrawTextContainer =>
   VALID_CONTAINER_TYPES.has(element.type);
 
+/**
+ * The space between a shape's border and its label: `customData.labelPadding`
+ * when the shape sets one (e.g. a card), else the default.
+ */
+export const getLabelPadding = (container: {
+  type: ExcalidrawElement["type"];
+  customData?: ExcalidrawElement["customData"];
+}) => {
+  const custom = container.customData?.labelPadding;
+  return container.type !== "arrow" &&
+    typeof custom === "number" &&
+    Number.isFinite(custom) &&
+    custom >= 0
+    ? custom
+    : BOUND_TEXT_PADDING;
+};
+
 export const computeContainerDimensionForBoundText = (
   dimension: number,
   containerType: ExtractSetType<typeof VALID_CONTAINER_TYPES>,
+  labelPadding = BOUND_TEXT_PADDING,
 ) => {
   dimension = Math.ceil(dimension);
-  const padding = BOUND_TEXT_PADDING * 2;
+  const padding = labelPadding * 2;
 
   if (containerType === "ellipse") {
     return Math.round(((dimension + padding) / Math.sqrt(2)) * 2);
@@ -567,18 +588,20 @@ export const getBoundTextMaxWidth = (
     // The width of the largest rectangle inscribed inside an ellipse is
     // Math.round((ellipse.width / 2) * Math.sqrt(2)) which is derived from
     // equation of an ellipse -https://github.com/excalidraw/excalidraw/pull/6172
-    return Math.round((width / 2) * Math.sqrt(2)) - BOUND_TEXT_PADDING * 2;
+    return (
+      Math.round((width / 2) * Math.sqrt(2)) - getLabelPadding(container) * 2
+    );
   }
   if (container.type === "diamond") {
     // The width of the largest rectangle inscribed inside a rhombus is
     // Math.round(width / 2) - https://github.com/excalidraw/excalidraw/pull/6265
-    return Math.round(width / 2) - BOUND_TEXT_PADDING * 2;
+    return Math.round(width / 2) - getLabelPadding(container) * 2;
   }
   return (
     width -
     (isStickyNoteElement(container)
       ? STICKY_NOTE_PADDING
-      : BOUND_TEXT_PADDING) *
+      : getLabelPadding(container)) *
       2
   );
 };
@@ -603,14 +626,16 @@ export const getBoundTextMaxHeight = (
     // The height of the largest rectangle inscribed inside an ellipse is
     // Math.round((ellipse.height / 2) * Math.sqrt(2)) which is derived from
     // equation of an ellipse - https://github.com/excalidraw/excalidraw/pull/6172
-    return Math.round((height / 2) * Math.sqrt(2)) - BOUND_TEXT_PADDING * 2;
+    return (
+      Math.round((height / 2) * Math.sqrt(2)) - getLabelPadding(container) * 2
+    );
   }
   if (container.type === "diamond") {
     // The height of the largest rectangle inscribed inside a rhombus is
     // Math.round(height / 2) - https://github.com/excalidraw/excalidraw/pull/6265
-    return Math.round(height / 2) - BOUND_TEXT_PADDING * 2;
+    return Math.round(height / 2) - getLabelPadding(container) * 2;
   }
-  return height - BOUND_TEXT_PADDING * 2;
+  return height - getLabelPadding(container) * 2;
 };
 
 /** retrieves text from text elements and concatenates to a single string */
